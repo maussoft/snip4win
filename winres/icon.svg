@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!--
+    The snip4win icon: a screen with a part of it marked, in the red line
+    of the Snipping Tool, and that part lit up. It is drawn in the colours
+    of the note4win icon and, like that one, has no backdrop and sits on a
+    16 unit grid, so it stays readable at 16 px (one grid unit is one pixel
+    there). Rendered to PNG by tools/genicon.
+  -->
+  <defs>
+    <linearGradient id="screen" gradientUnits="userSpaceOnUse" x1="32" y1="48" x2="224" y2="176">
+      <stop offset="0" stop-color="#8AD4FB"/>
+      <stop offset="1" stop-color="#3FA3EA"/>
+    </linearGradient>
+  </defs>
+
+  <!-- stand -->
+  <rect x="112" y="184" width="32" height="40" fill="#0B4F9E"/>
+  <rect x="64" y="208" width="128" height="16" rx="8" fill="#0B4F9E"/>
+
+  <!-- frame and screen -->
+  <rect x="16" y="32" width="224" height="160" rx="24" fill="#0B4F9E"/>
+  <rect x="32" y="48" width="192" height="128" rx="8" fill="url(#screen)"/>
+
+  <!-- the snip: a red line around a part of the screen, white inside -->
+  <rect x="64" y="64" width="128" height="96" fill="#E5392F"/>
+  <rect x="80" y="80" width="96" height="64" fill="#F4F7FA"/>
+</svg>
