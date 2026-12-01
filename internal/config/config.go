@@ -30,11 +30,12 @@ const (
 	PenRed    = "red"
 	PenBlue   = "blue"
 	PenBlack  = "black"
-	PenCustom = "custom"
+	PenWhite  = "white"
+	PenSilver = "silver"
 )
 
 // Pens lists the pens, in the order of the Pen menu.
-var Pens = []string{PenRed, PenBlue, PenBlack, PenCustom}
+var Pens = []string{PenRed, PenBlue, PenBlack, PenWhite, PenSilver}
 
 // The colours of the highlighter.
 const (
@@ -48,7 +49,7 @@ const (
 // Highlights lists the colours of the highlighter, in the order of its menu.
 var Highlights = []string{HighlightYellow, HighlightGreen, HighlightBlue, HighlightPink, HighlightOrange}
 
-// The widths of the line of the custom pen and of the highlighter.
+// The widths of the line of a pen and of the highlighter.
 const (
 	WidthFine   = "fine"
 	WidthMedium = "medium"
@@ -64,8 +65,8 @@ type Color struct {
 	RGB  color.RGBA
 }
 
-// Colors lists the colours of the custom pen and of the selection ink. A
-// colour is kept in the settings by its name.
+// Colors lists the colours of the selection ink. A colour is kept in the
+// settings by its name.
 var Colors = []Color{
 	{"Black", color.RGBA{0x00, 0x00, 0x00, 0xFF}},
 	{"White", color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}},
@@ -108,9 +109,8 @@ type Settings struct {
 	Mode  string `json:"mode"`
 	Delay int    `json:"delay"` // seconds before the snip is taken
 
-	Pen         string `json:"pen"`
-	CustomColor string `json:"customColor"`
-	CustomWidth string `json:"customWidth"`
+	Pen      string `json:"pen"`
+	PenWidth string `json:"penWidth"` // the width of its line
 
 	Highlight      string `json:"highlight"`      // the colour of the highlighter
 	HighlightWidth string `json:"highlightWidth"` // the width of its line
@@ -134,7 +134,7 @@ type Settings struct {
 // Default returns the settings of a first run.
 func Default() *Settings {
 	return &Settings{
-		Mode: ModeRect, Pen: PenRed, CustomColor: "Green", CustomWidth: WidthMedium,
+		Mode: ModeRect, Pen: PenRed, PenWidth: WidthMedium,
 		Highlight: HighlightYellow, HighlightWidth: WidthMedium,
 		Copy: true, Prompt: true, Overlay: true, InkColor: "Red", Format: "png",
 	}
@@ -184,11 +184,8 @@ func (s *Settings) Check() {
 	if !oneOf(s.Pen, Pens) {
 		s.Pen = d.Pen
 	}
-	if ColorIndex(s.CustomColor) < 0 {
-		s.CustomColor = d.CustomColor
-	}
-	if !oneOf(s.CustomWidth, Widths) {
-		s.CustomWidth = d.CustomWidth
+	if !oneOf(s.PenWidth, Widths) {
+		s.PenWidth = d.PenWidth
 	}
 	if !oneOf(s.Highlight, Highlights) {
 		s.Highlight = d.Highlight

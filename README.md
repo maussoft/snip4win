@@ -24,8 +24,8 @@ only network access is the update check that you start yourself.
 - A delay of 1, 2, 3, 5 or 10 seconds, to open a menu or a tooltip first.
 - The screens stand still while you mark what to snip. A menu that was open
   stays open in the picture.
-- A pen in red, blue or black, and a custom pen with a colour and a thickness
-  of your own.
+- A pen in red, blue, black, white or silver, with a fine, a medium or a
+  thick point.
 - A highlighter in yellow, green, blue, pink or orange, with a fine, a medium
   or a thick tip. It leaves dark text dark, as a marker on paper does.
 - An eraser that takes a line or a box off again.
@@ -87,9 +87,9 @@ Things to know:
 
 The tool that is on has a blue button. The pen is on after every start.
 
-- Pen: draws a line. The arrow next to the button chooses the pen: red, blue,
-  black or the custom pen. The bar under the button shows its colour.
-  Customize sets the colour and the thickness of the custom pen.
+- Pen: draws a line. The arrow next to the button chooses the pen (red,
+  blue, black, white or silver) and its point (fine, medium or thick). The
+  bar under the button shows its colour.
 - Highlighter: draws a wide line that leaves dark text dark. Where the line
   crosses itself it is no darker. The arrow next to the button chooses its
   colour (yellow, green, blue, pink or orange) and its tip (fine, medium or
@@ -146,8 +146,11 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
   tips of the highlighter: that of the Snipping Tool is yellow and has one
   width.
 - The delays are 1, 2, 3, 5 and 10 seconds. The Snipping Tool has 1 to 5.
-- Left out: sending a snip by e-mail, printing, GIF and MHT files, the URL
-  under a snip of a web page and the chisel tip of the custom pen.
+- The pens are red, blue, black, white and silver, and every pen has three
+  points. The Snipping Tool has no white or silver pen, and its custom pen,
+  with a list of colours and a chisel tip, is left out.
+- Left out too: sending a snip by e-mail, printing, GIF and MHT files and
+  the URL under a snip of a web page.
 - snip4win does not take the Print Screen key. See "Command line" for a key
   of your own.
 
@@ -296,9 +299,8 @@ token from the SimplySign mobile app. SimplySign Desktop is not needed.
 - `internal/ui`: the window. `app.go` the window, its commands and taking a
   snip, `toolbar.go` the toolbar, `canvas.go` the snip and drawing on it with
   the mouse, `overlay.go` marking what to snip, `files.go` saving,
-  `clipboard.go` copying, `dialogs.go` the options and the custom pen,
-  `theme.go` light and dark, `draw.go` pictures and icons, `demo.go` the
-  made-up snip of `--demo`.
+  `clipboard.go` copying, `dialogs.go` the options, `theme.go` light and
+  dark, `draw.go` pictures and icons, `demo.go` the made-up snip of `--demo`.
 - `internal/icons`: the icons of the toolbar, drawn from SVG at the size that
   the screen asks for.
 - `internal/config`, `internal/update`: settings and the update check.

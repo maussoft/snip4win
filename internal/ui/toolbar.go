@@ -8,6 +8,7 @@ package ui
 // Fluent icons, in the light or the dark colours.
 
 import (
+	"image/color"
 	"syscall"
 	"time"
 	"unsafe"
@@ -315,6 +316,12 @@ func (tb *Toolbar) paintItem(hdc uintptr, it *tbItem) {
 			c = a.highlightColor()
 		}
 		fillRect(hdc, &bar, colorRef(c.R, c.G, c.B))
+		if near(c, colors.bar) {
+			// A white pen on a light toolbar, a black one on a dark one:
+			// a line around the bar shows where it is.
+			around := win.RECT{Left: bar.Left - 1, Top: bar.Top - 1, Right: bar.Right + 1, Bottom: bar.Bottom + 1}
+			frame(hdc, around, 1, colors.textDisabled)
+		}
 	}
 	drawIcon(hdc, it.icon, x, y, int(size), fg)
 	x += size
@@ -327,6 +334,13 @@ func (tb *Toolbar) paintItem(hdc uintptr, it *tbItem) {
 		chevron := a.px(10)
 		drawIcon(hdc, "chevron_down", r.Right-a.px(6)-chevron, (r.Top+r.Bottom-chevron)/2+a.px(1), int(chevron), fg)
 	}
+}
+
+// near tells that a colour is hard to tell from a colour of Windows, which
+// has blue first.
+func near(c color.RGBA, to uint32) bool {
+	apart := func(a uint8, b uint32) int { return max(int(a), int(b&0xFF)) - min(int(a), int(b&0xFF)) }
+	return apart(c.R, to)+apart(c.G, to>>8)+apart(c.B, to>>16) < 160
 }
 
 // ---- tooltips ----

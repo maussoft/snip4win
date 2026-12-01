@@ -36,8 +36,8 @@ const (
 )
 
 // Menu, toolbar and accelerator commands. The kinds of snips, the delays,
-// the pens and the colours and the widths of the highlighter follow each
-// other, as their menus need.
+// the pens, the colours of the highlighter and the widths of both follow
+// each other, as their menus need.
 const (
 	cmdNew uint16 = 0x9000 + iota
 	cmdSave
@@ -55,18 +55,19 @@ const (
 	cmdUpdate
 	cmdAbout
 	cmdCancel
-	cmdMode  // the menu of the Mode button
-	cmdDelay // the menu of the Delay button
-	cmdCustomize
-	cmdModeFirst                          // as many as config.Modes
-	cmdDelayFirst     = cmdModeFirst + 8  // as many as config.Delays
-	cmdPenFirst       = cmdDelayFirst + 8 // as many as config.Pens
-	cmdPenLast        = cmdPenFirst + 3   // the custom pen
-	cmdHighlightFirst = cmdPenFirst + 8   // as many as config.Highlights
-	cmdHighlightLast  = cmdHighlightFirst + 4
-	cmdWidthFirst     = cmdHighlightFirst + 8 // of the highlighter, as many as config.Widths
-	cmdWidthLast      = cmdWidthFirst + 2
-	cmdLast           = cmdWidthLast
+	cmdMode                                    // the menu of the Mode button
+	cmdDelay                                   // the menu of the Delay button
+	cmdModeFirst                               // as many as config.Modes
+	cmdDelayFirst          = cmdModeFirst + 8  // as many as config.Delays
+	cmdPenFirst            = cmdDelayFirst + 8 // as many as config.Pens
+	cmdPenLast             = cmdPenFirst + 4
+	cmdPenWidthFirst       = cmdPenFirst + 8 // as many as config.Widths
+	cmdPenWidthLast        = cmdPenWidthFirst + 2
+	cmdHighlightFirst      = cmdPenWidthFirst + 8 // as many as config.Highlights
+	cmdHighlightLast       = cmdHighlightFirst + 4
+	cmdHighlightWidthFirst = cmdHighlightFirst + 8 // as many as config.Widths
+	cmdHighlightWidthLast  = cmdHighlightWidthFirst + 2
+	cmdLast                = cmdHighlightWidthLast
 )
 
 // The commands of which one is chosen, and has a dot in its menu: the first
@@ -75,8 +76,9 @@ var chosenOf = [][2]uint16{
 	{cmdModeFirst, cmdModeFirst + uint16(len(config.Modes)) - 1},
 	{cmdDelayFirst, cmdDelayFirst + uint16(len(config.Delays)) - 1},
 	{cmdPenFirst, cmdPenLast},
+	{cmdPenWidthFirst, cmdPenWidthLast},
 	{cmdHighlightFirst, cmdHighlightLast},
-	{cmdWidthFirst, cmdWidthLast},
+	{cmdHighlightWidthFirst, cmdHighlightWidthLast},
 }
 
 // tool is what the mouse does on the snip.
@@ -100,11 +102,13 @@ var highlightColors = map[string]color.RGBA{
 	config.HighlightOrange: {0xFF, 0xA0, 0x20, 0xFF},
 }
 
-// The pens that are not the custom one.
+// The colours of the pens.
 var penColors = map[string]color.RGBA{
-	config.PenRed:   {0xFF, 0x00, 0x00, 0xFF},
-	config.PenBlue:  {0x00, 0x00, 0xFF, 0xFF},
-	config.PenBlack: {0x00, 0x00, 0x00, 0xFF},
+	config.PenRed:    {0xFF, 0x00, 0x00, 0xFF},
+	config.PenBlue:   {0x00, 0x00, 0xFF, 0xFF},
+	config.PenBlack:  {0x00, 0x00, 0x00, 0xFF},
+	config.PenWhite:  {0xFF, 0xFF, 0xFF, 0xFF},
+	config.PenSilver: {0xC0, 0xC0, 0xC0, 0xFF},
 }
 
 // The widths of a line at 96 dots per inch, of a pen and of the highlighter.
@@ -193,15 +197,18 @@ func menuOf(items ...any) win.HMENU {
 }
 
 // penMenu is the menu of the pens, in the Tools menu and under the Pen
-// button.
+// button: the pens and the widths of their line.
 func penMenu() win.HMENU {
 	return menuOf(
 		cmdPenFirst+0, "&Red Pen",
 		cmdPenFirst+1, "&Blue Pen",
 		cmdPenFirst+2, "Blac&k Pen",
-		cmdPenFirst+3, "&Custom Pen",
+		cmdPenFirst+3, "&White Pen",
+		cmdPenFirst+4, "&Silver Pen",
 		nil,
-		cmdCustomize, "Customi&ze...")
+		cmdPenWidthFirst+0, "&Fine Point",
+		cmdPenWidthFirst+1, "&Medium Point",
+		cmdPenWidthFirst+2, "&Thick Point")
 }
 
 // highlighterMenu is the menu of the highlighter, in the Tools menu and
@@ -214,9 +221,9 @@ func highlighterMenu() win.HMENU {
 		cmdHighlightFirst+3, "&Pink Highlighter",
 		cmdHighlightFirst+4, "&Orange Highlighter",
 		nil,
-		cmdWidthFirst+0, "&Fine Tip",
-		cmdWidthFirst+1, "&Medium Tip",
-		cmdWidthFirst+2, "&Thick Tip")
+		cmdHighlightWidthFirst+0, "&Fine Tip",
+		cmdHighlightWidthFirst+1, "&Medium Tip",
+		cmdHighlightWidthFirst+2, "&Thick Tip")
 }
 
 func buildMenu() win.HMENU {
@@ -372,13 +379,18 @@ func (a *App) command(id uint16) {
 		a.keepSettings()
 		a.setTool(toolPen)
 		return
+	case id >= cmdPenWidthFirst && int(id-cmdPenWidthFirst) < len(config.Widths):
+		a.cfg.PenWidth = config.Widths[id-cmdPenWidthFirst]
+		a.keepSettings()
+		a.setTool(toolPen)
+		return
 	case id >= cmdHighlightFirst && int(id-cmdHighlightFirst) < len(config.Highlights):
 		a.cfg.Highlight = config.Highlights[id-cmdHighlightFirst]
 		a.keepSettings()
 		a.setTool(toolHighlighter)
 		return
-	case id >= cmdWidthFirst && int(id-cmdWidthFirst) < len(config.Widths):
-		a.cfg.HighlightWidth = config.Widths[id-cmdWidthFirst]
+	case id >= cmdHighlightWidthFirst && int(id-cmdHighlightWidthFirst) < len(config.Widths):
+		a.cfg.HighlightWidth = config.Widths[id-cmdHighlightWidthFirst]
 		a.keepSettings()
 		a.setTool(toolHighlighter)
 		return
@@ -410,10 +422,6 @@ func (a *App) command(id uint16) {
 		a.setTool(toolBlackOut)
 	case cmdCrop:
 		a.setTool(toolCrop)
-	case cmdCustomize:
-		if a.customizePen() {
-			a.setTool(toolPen)
-		}
 	case cmdOptions:
 		a.showOptions()
 	case cmdCancel:
@@ -449,7 +457,7 @@ func (a *App) allowed(id uint16) bool {
 	case id == cmdRedo:
 		return a.snip != nil && a.snip.CanRedo()
 	case id == cmdSave, id == cmdCopy, id == cmdPen, id == cmdHighlighter, id == cmdEraser, id == cmdBlackOut,
-		id == cmdCrop, id == cmdCustomize, id >= cmdPenFirst && id <= cmdLast:
+		id == cmdCrop, id >= cmdPenFirst && id <= cmdLast:
 		return a.snip != nil
 	}
 	return true
@@ -475,10 +483,12 @@ func (a *App) checked(id uint16) bool {
 		return config.Delays[id-cmdDelayFirst] == a.cfg.Delay
 	case id >= cmdPenFirst && int(id-cmdPenFirst) < len(config.Pens):
 		return config.Pens[id-cmdPenFirst] == a.cfg.Pen
+	case id >= cmdPenWidthFirst && int(id-cmdPenWidthFirst) < len(config.Widths):
+		return config.Widths[id-cmdPenWidthFirst] == a.cfg.PenWidth
 	case id >= cmdHighlightFirst && int(id-cmdHighlightFirst) < len(config.Highlights):
 		return config.Highlights[id-cmdHighlightFirst] == a.cfg.Highlight
-	case id >= cmdWidthFirst && int(id-cmdWidthFirst) < len(config.Widths):
-		return config.Widths[id-cmdWidthFirst] == a.cfg.HighlightWidth
+	case id >= cmdHighlightWidthFirst && int(id-cmdHighlightWidthFirst) < len(config.Widths):
+		return config.Widths[id-cmdHighlightWidthFirst] == a.cfg.HighlightWidth
 	}
 	return false
 }
@@ -731,22 +741,11 @@ func (a *App) setTool(t tool) {
 }
 
 // penColor is the colour of the pen that is chosen.
-func (a *App) penColor() color.RGBA {
-	if c, ok := penColors[a.cfg.Pen]; ok {
-		return c
-	}
-	return config.ColorOf(a.cfg.CustomColor)
-}
+func (a *App) penColor() color.RGBA { return penColors[a.cfg.Pen] }
 
-// penWidth is the width of the line of the pen that is chosen, in pixels:
-// wider on a screen with more of them.
-func (a *App) penWidth() int {
-	width := penWidths[config.WidthMedium]
-	if a.cfg.Pen == config.PenCustom {
-		width = penWidths[a.cfg.CustomWidth]
-	}
-	return int(a.px(width))
-}
+// penWidth is the width of the line of the pen, in pixels: wider on a
+// screen with more of them.
+func (a *App) penWidth() int { return int(a.px(penWidths[a.cfg.PenWidth])) }
 
 // highlightColor is the colour of the highlighter that is chosen.
 func (a *App) highlightColor() color.RGBA { return highlightColors[a.cfg.Highlight] }

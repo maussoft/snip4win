@@ -93,29 +93,3 @@ func (a *App) showOptions() {
 	})
 	wnd.ShowModal()
 }
-
-// customizePen shows the settings of the custom pen. It reports whether
-// they were set, which makes the custom pen the one that draws.
-func (a *App) customizePen() bool {
-	wnd := newModal(a.wnd, ui.OptsModal().Title("Custom Pen").Size(ui.Dpi(320, 128)))
-	const lx, fx, fw = 14, 114, 192
-	names := colorNames()
-	label(wnd, "&Color", lx, 14, fx-lx-4)
-	colour := ui.NewComboBox(wnd, ui.OptsComboBox().Position(ui.Dpi(fx, 14)).Width(ui.DpiX(fw)).
-		Texts(names...).Select(indexOf(names, a.cfg.CustomColor)))
-	label(wnd, "&Thickness", lx, 48, fx-lx-4)
-	width := ui.NewComboBox(wnd, ui.OptsComboBox().Position(ui.Dpi(fx, 48)).Width(ui.DpiX(fw)).
-		Texts("Fine Point", "Medium Point", "Thick Point").Select(indexOf(config.Widths, a.cfg.CustomWidth)))
-	ok, _ := okCancel(wnd, 114, 88)
-	set := false
-	ok.On().BnClicked(func() {
-		a.cfg.CustomColor = pick(names, colour.SelectedIndex())
-		a.cfg.CustomWidth = pick(config.Widths, width.SelectedIndex())
-		a.cfg.Pen = config.PenCustom
-		a.keepSettings()
-		set = true
-		closeModal(wnd)
-	})
-	wnd.ShowModal()
-	return set
-}
