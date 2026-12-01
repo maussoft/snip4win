@@ -4,8 +4,9 @@ package ui
 
 // The part of the window under the toolbar: the snip at its real size,
 // with scroll bars when it does not fit, or the instruction text before
-// there is a snip. The pen, the highlighter, the eraser and the boxes that
-// black out are worked with the mouse here.
+// there is a snip. The pen, the highlighter, the eraser, the boxes that
+// black out and the box that the snip is cropped to are worked with the
+// mouse here.
 
 import (
 	"image"
@@ -25,6 +26,11 @@ const (
 	// boxLine is the colour of the line around a box that is being drawn:
 	// black on a dark snip would not be seen. It is #0078D7.
 	boxLine = 0x00D77800
+
+	// paleBlend makes what is drawn paler: two fifths of the way to the
+	// white that is blended over it, as the screens are while a snip is
+	// marked. It is a BLENDFUNCTION.
+	paleBlend = 0x00660000
 )
 
 // Canvas is the window with the snip.
@@ -39,7 +45,14 @@ type Canvas struct {
 	stroke         *snip.Stroke // the line that is being drawn
 	erasing        bool         // the eraser is held down
 	boxing         bool         // a box is being drawn
+	cropping       bool         // and it is the box that the snip is cropped to
 	boxFrom, boxTo image.Point  // its corners, on the snip
+
+	white *picture // a white pixel, to make what is cut off paler
+
+	// The right button gave up what the left one was doing, and opens no
+	// menu when it comes up.
+	noMenu bool
 }
 
 func newCanvas(parent ui.Parent, app *App) *Canvas {
@@ -90,12 +103,19 @@ func (c *Canvas) Show(img *image.RGBA) {
 	invalidate(c.Hwnd())
 }
 
-// Refresh shows the snip as it is now.
-func (c *Canvas) Refresh(img *image.RGBA) {
-	if c.pic != nil {
-		c.pic.set(img, img.Rect)
-		invalidateRect(c.Hwnd(), c.snipRect())
+// Refresh shows the snip as it is now. It reports whether the snip has
+// another size than it had, as it has when it is cropped.
+func (c *Canvas) Refresh(img *image.RGBA) bool {
+	if c.pic == nil {
+		return false
 	}
+	if img.Rect.Dx() != c.pic.w || img.Rect.Dy() != c.pic.h {
+		c.Show(img)
+		return true
+	}
+	c.pic.set(img, img.Rect)
+	invalidateRect(c.Hwnd(), c.snipRect())
+	return false
 }
 
 // update shows a part of the snip as it is now.
@@ -223,7 +243,8 @@ func (c *Canvas) events() {
 	on.WmPaint(c.paint)
 	on.WmDestroy(func() {
 		c.pic.free()
-		c.pic = nil
+		c.white.free()
+		c.pic, c.white = nil, nil
 	})
 	on.Wm(co.WM_HSCROLL, func(p ui.Wm) uintptr {
 		c.scroll(co.SBB_HORZ, p)
@@ -266,7 +287,20 @@ func (c *Canvas) events() {
 			c.up()
 		}
 	})
-	on.WmRButtonDown(func(_ ui.WmMouse) { c.cancel() })
+	// The right button gives up what is being drawn. When nothing is, it
+	// opens the menu of the snip as it comes up.
+	on.WmRButtonDown(func(_ ui.WmMouse) {
+		c.noMenu = c.stroke != nil || c.boxing || c.erasing
+		c.cancel()
+	})
+	on.Wm(co.WM_CONTEXTMENU, func(p ui.Wm) uintptr {
+		quiet := c.noMenu
+		c.noMenu = false
+		if !quiet && c.pic != nil && c.app.editing() {
+			c.app.contextMenu(mousePos(p.LParam)) // on the screen
+		}
+		return 0
+	})
 	// Another window took the mouse: what was being drawn is given up.
 	on.WmCaptureChanged(func(_ ui.WmCaptureChanged) {
 		if c.stroke != nil || c.boxing || c.erasing {
@@ -304,7 +338,8 @@ func (c *Canvas) clamp(p image.Point) image.Point {
 	return image.Pt(max(0, min(p.X, c.pic.w)), max(0, min(p.Y, c.pic.h)))
 }
 
-// down starts to draw, to erase or to black out where the mouse is.
+// down starts to draw, to erase, to black out or to crop where the mouse
+// is.
 func (c *Canvas) down(p ui.WmMouse) {
 	a := c.app
 	pt := mousePos(p.Raw.LParam)
@@ -316,12 +351,12 @@ func (c *Canvas) down(p ui.WmMouse) {
 	case toolPen:
 		c.stroke = a.snip.Begin(snip.Pen, a.penColor(), a.penWidth(), at)
 	case toolHighlighter:
-		c.stroke = a.snip.Begin(snip.Highlighter, highlight, int(a.px(18)), at)
+		c.stroke = a.snip.Begin(snip.Highlighter, a.highlightColor(), a.highlightWidth(), at)
 	case toolEraser:
 		c.erasing = true
 		c.erase(at)
-	case toolBlackOut:
-		c.boxing, c.boxFrom, c.boxTo = true, at, at
+	case toolBlackOut, toolCrop:
+		c.boxing, c.cropping, c.boxFrom, c.boxTo = true, a.tool == toolCrop, at, at
 	}
 	if c.stroke != nil {
 		c.update(c.stroke.Image(), c.stroke.Bounds())
@@ -348,7 +383,7 @@ func (c *Canvas) move(at image.Point) {
 // up ends what is being drawn: it is on the snip from now on.
 func (c *Canvas) up() {
 	a := c.app
-	stroke, boxing := c.stroke, c.boxing
+	stroke, boxing, cropping := c.stroke, c.boxing, c.cropping
 	box := image.Rectangle{Min: c.boxFrom, Max: c.boxTo}.Canon()
 	c.drop()
 	switch {
@@ -357,13 +392,17 @@ func (c *Canvas) up() {
 	case stroke != nil:
 		stroke.End()
 		a.changed()
-	case boxing:
+	case !boxing:
+	case box.Dx() < 2 || box.Dy() < 2:
 		// A box that is no more than a click is a slip of the hand.
-		if box.Dx() >= 2 && box.Dy() >= 2 && a.snip.Add(snip.Mark{Kind: snip.Box, Rect: box}) {
-			a.changed()
-		} else {
-			invalidate(c.Hwnd())
-		}
+		invalidate(c.Hwnd())
+	case cropping && a.snip.Crop(box):
+		a.changed()
+		a.setTool(a.back) // a snip is cropped once
+	case !cropping && a.snip.Add(snip.Mark{Kind: snip.Box, Rect: box}):
+		a.changed()
+	default:
+		invalidate(c.Hwnd())
 	}
 }
 
@@ -394,6 +433,9 @@ func (c *Canvas) band() win.RECT {
 
 func (c *Canvas) invalidateBand() {
 	rc := c.band()
+	if c.cropping {
+		rc = c.snipRect() // all that is around the box is paler
+	}
 	invalidateRect(c.Hwnd(), win.RECT{Left: rc.Left - 2, Top: rc.Top - 2, Right: rc.Right + 2, Bottom: rc.Bottom + 2})
 }
 
@@ -429,15 +471,36 @@ func (c *Canvas) paint() {
 				Right: part.Right - rc.Left, Bottom: part.Bottom - rc.Top})
 		}
 		if c.boxing {
-			// The box that is being drawn: black as it will be, with a
-			// line around it.
+			// The box that is being drawn, with a line around it: black as
+			// it will be, or what stays of the snip, with what is cut off
+			// paler.
 			if band := c.band(); band.Right > band.Left && band.Bottom > band.Top {
-				fillRect(hdc, &band, 0)
+				if c.cropping {
+					c.pale(hdc, part)
+					c.pic.blit(hdc, band.Left, band.Top, win.RECT{Left: band.Left - rc.Left, Top: band.Top - rc.Top,
+						Right: band.Right - rc.Left, Bottom: band.Bottom - rc.Top})
+				} else {
+					fillRect(hdc, &band, 0)
+				}
 				frame(hdc, band, 1, boxLine)
 			}
 		}
 	}
 	buf.show(uintptr(hdcW))
+}
+
+// pale makes a part of what is painted paler.
+func (c *Canvas) pale(hdc uintptr, rc win.RECT) {
+	if c.white == nil {
+		if c.white = newPicture(1, 1); c.white == nil {
+			return
+		}
+		copy(c.white.pix, []byte{0xFF, 0xFF, 0xFF, 0xFF})
+	}
+	if rc.Right > rc.Left && rc.Bottom > rc.Top {
+		procGdiAlphaBlend.Call(hdc, uintptr(rc.Left), uintptr(rc.Top), uintptr(rc.Right-rc.Left), uintptr(rc.Bottom-rc.Top),
+			c.white.dc, 0, 0, 1, 1, paleBlend)
+	}
 }
 
 // paintText paints what the window tells before there is a snip.

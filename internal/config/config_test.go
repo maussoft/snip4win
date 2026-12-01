@@ -14,6 +14,7 @@ func TestSaveAndLoad(t *testing.T) {
 	}
 	s := Default()
 	s.Mode, s.Delay, s.Pen, s.CustomColor, s.CustomWidth = ModeWindow, 3, PenCustom, "Navy", WidthThick
+	s.Highlight, s.HighlightWidth = HighlightPink, WidthFine
 	s.HideHint, s.Copy, s.Prompt, s.Overlay, s.InkColor, s.ShowInk = true, false, false, false, "Blue", true
 	s.SaveDir, s.Format, s.X, s.Y, s.Placed = `C:\Users\me\Pictures`, "jpeg", 40, -30, true
 	if err := s.Save(dir); err != nil {
@@ -30,9 +31,10 @@ func TestSaveAndLoad(t *testing.T) {
 	if got := Load(dir); got.Mode != ModeRect || !got.Copy || !got.Prompt || !got.Overlay || got.Delay != 2 {
 		t.Fatalf("with a partial file: %+v", got)
 	}
-	// Values that make no sense give way to the defaults.
+	// Values that make no sense give way to the defaults, and so does a
+	// delay that is not in the menu.
 	os.WriteFile(filepath.Join(dir, "settings.json"),
-		[]byte(`{"mode":"moon","delay":60,"pen":"gold","customColor":"Mauve","customWidth":"huge","inkColor":"","format":"gif"}`), 0o600)
+		[]byte(`{"mode":"moon","delay":4,"pen":"gold","customColor":"Mauve","customWidth":"huge","highlight":"mud","highlightWidth":"vast","inkColor":"","format":"gif"}`), 0o600)
 	got, d := Load(dir), Default()
 	got.Placed, got.X, got.Y = d.Placed, d.X, d.Y
 	if *got != *d {

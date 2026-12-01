@@ -75,9 +75,10 @@ func newToolbar(parent ui.Parent, app *App) *Toolbar {
 		{id: cmdCopy, icon: "copy", tip: "Copy (Ctrl+C)", when: editing},
 		{sep: true, when: editing},
 		{id: cmdPen, icon: "pen", tip: "Pen", split: true, when: editing},
-		{id: cmdHighlighter, icon: "highlight", tip: "Highlighter", when: editing},
+		{id: cmdHighlighter, icon: "highlight", tip: "Highlighter", split: true, when: editing},
 		{id: cmdEraser, icon: "eraser", tip: "Eraser", when: editing},
 		{id: cmdBlackOut, icon: "square_filled", tip: "Black out", when: editing},
+		{id: cmdCrop, icon: "crop", tip: "Crop", when: editing},
 	}
 	tb.events()
 	return tb
@@ -305,11 +306,14 @@ func (tb *Toolbar) paintItem(hdc uintptr, it *tbItem) {
 	}
 	size := a.px(20)
 	x, y := r.Left+a.px(8), (r.Top+r.Bottom-size)/2
-	if it.id == cmdPen {
-		// The colour of the pen, in a bar under it.
+	if it.id == cmdPen || it.id == cmdHighlighter {
+		// The colour of the pen or of the highlighter, in a bar under it.
 		y -= a.px(2)
 		bar := win.RECT{Left: x + a.px(1), Top: y + size, Right: x + size - a.px(1), Bottom: y + size + a.px(3)}
 		c := a.penColor()
+		if it.id == cmdHighlighter {
+			c = a.highlightColor()
+		}
 		fillRect(hdc, &bar, colorRef(c.R, c.G, c.B))
 	}
 	drawIcon(hdc, it.icon, x, y, int(size), fg)

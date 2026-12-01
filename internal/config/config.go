@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // The kinds of snips.
@@ -20,8 +21,9 @@ const (
 // Modes lists the kinds of snips, in the order of the Mode menu.
 var Modes = []string{ModeFree, ModeRect, ModeWindow, ModeFull}
 
-// MaxDelay is the longest wait before a snip, in seconds.
-const MaxDelay = 5
+// Delays lists the waits before a snip, in seconds, in the order of the
+// Delay menu.
+var Delays = []int{0, 1, 2, 3, 5, 10}
 
 // The pens.
 const (
@@ -34,14 +36,26 @@ const (
 // Pens lists the pens, in the order of the Pen menu.
 var Pens = []string{PenRed, PenBlue, PenBlack, PenCustom}
 
-// The widths of the line of the custom pen.
+// The colours of the highlighter.
+const (
+	HighlightYellow = "yellow"
+	HighlightGreen  = "green"
+	HighlightBlue   = "blue"
+	HighlightPink   = "pink"
+	HighlightOrange = "orange"
+)
+
+// Highlights lists the colours of the highlighter, in the order of its menu.
+var Highlights = []string{HighlightYellow, HighlightGreen, HighlightBlue, HighlightPink, HighlightOrange}
+
+// The widths of the line of the custom pen and of the highlighter.
 const (
 	WidthFine   = "fine"
 	WidthMedium = "medium"
 	WidthThick  = "thick"
 )
 
-// Widths lists the widths of a pen, the thinnest first.
+// Widths lists the widths of a line, the thinnest first.
 var Widths = []string{WidthFine, WidthMedium, WidthThick}
 
 // Color is a colour with its name.
@@ -98,6 +112,9 @@ type Settings struct {
 	CustomColor string `json:"customColor"`
 	CustomWidth string `json:"customWidth"`
 
+	Highlight      string `json:"highlight"`      // the colour of the highlighter
+	HighlightWidth string `json:"highlightWidth"` // the width of its line
+
 	HideHint bool   `json:"hideHint"` // no instruction text
 	Copy     bool   `json:"copy"`     // every snip goes to the clipboard
 	Prompt   bool   `json:"prompt"`   // ask to save a snip before exiting
@@ -118,6 +135,7 @@ type Settings struct {
 func Default() *Settings {
 	return &Settings{
 		Mode: ModeRect, Pen: PenRed, CustomColor: "Green", CustomWidth: WidthMedium,
+		Highlight: HighlightYellow, HighlightWidth: WidthMedium,
 		Copy: true, Prompt: true, Overlay: true, InkColor: "Red", Format: "png",
 	}
 }
@@ -160,7 +178,7 @@ func (s *Settings) Check() {
 	if !oneOf(s.Mode, Modes) {
 		s.Mode = d.Mode
 	}
-	if s.Delay < 0 || s.Delay > MaxDelay {
+	if !slices.Contains(Delays, s.Delay) {
 		s.Delay = d.Delay
 	}
 	if !oneOf(s.Pen, Pens) {
@@ -171,6 +189,12 @@ func (s *Settings) Check() {
 	}
 	if !oneOf(s.CustomWidth, Widths) {
 		s.CustomWidth = d.CustomWidth
+	}
+	if !oneOf(s.Highlight, Highlights) {
+		s.Highlight = d.Highlight
+	}
+	if !oneOf(s.HighlightWidth, Widths) {
+		s.HighlightWidth = d.HighlightWidth
 	}
 	if ColorIndex(s.InkColor) < 0 {
 		s.InkColor = d.InkColor

@@ -201,6 +201,55 @@ func TestEraseUndoRedo(t *testing.T) {
 	}
 }
 
+// A snip that is cropped is the part of what it was, with the marks where
+// they were on the picture, and Undo brings back what was cut off.
+func TestCropUndoRedo(t *testing.T) {
+	img := picture(50, 40, white)
+	img.SetRGBA(22, 12, red)
+	s := New(img)
+	s.Add(Mark{Kind: Highlighter, Color: yellow, Width: 6, Points: []image.Point{{5, 20}, {45, 20}}}) // through the part
+	s.Add(Mark{Kind: Box, Rect: image.Rect(30, 25, 48, 38)})                                          // half on it
+	s.Add(Mark{Kind: Pen, Color: red, Width: 2, Points: []image.Point{{2, 2}, {10, 4}}})              // not on it
+	whole := clone(s.Image())
+
+	if s.Crop(image.Rect(60, 60, 70, 70)) || s.Crop(s.Bounds()) || s.Crop(image.Rect(-5, -5, 99, 99)) {
+		t.Error("cropped to nothing, or to all of it")
+	}
+	part := image.Rect(20, 10, 40, 30)
+	if !s.Crop(image.Rect(40, 30, 20, 10)) { // from the right bottom to the left top
+		t.Fatal("the snip was not cropped")
+	}
+	if s.Bounds() != image.Rect(0, 0, 20, 20) {
+		t.Fatalf("the size after cropping: %v", s.Bounds())
+	}
+	cropped := clone(s.Image())
+	if !same(cropped, Crop(whole, part)) {
+		t.Error("the cropped snip is not that part of the snip")
+	}
+	if got := at(cropped, 2, 2); got != red {
+		t.Errorf("the pixel moved: %v", got)
+	}
+	if len(s.Marks()) != 2 {
+		t.Errorf("marks after cropping: %v", s.Marks())
+	}
+	// The marks are found, and drawn, at their new places.
+	if s.MarkAt(image.Pt(5, 10), 0) != 0 || s.MarkAt(image.Pt(15, 18), 0) != 1 {
+		t.Error("the marks are not found where they are")
+	}
+	s.Add(Mark{Kind: Box, Rect: image.Rect(0, 0, 4, 4)})
+	if got := at(s.Image(), 2, 2); got != black {
+		t.Errorf("under a box on the cropped snip: %v", got)
+	}
+
+	s.Undo()
+	if !s.Undo() || s.Bounds() != whole.Rect || !same(s.Image(), whole) || len(s.Marks()) != 3 {
+		t.Error("undo: not as it was")
+	}
+	if !s.Redo() || !same(s.Image(), cropped) {
+		t.Error("redo: not as it was")
+	}
+}
+
 func TestCropAndFrame(t *testing.T) {
 	img := picture(20, 10, white)
 	img.SetRGBA(7, 4, red)

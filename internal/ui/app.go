@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"unsafe"
 
@@ -34,8 +35,9 @@ const (
 	shootAfter = 200
 )
 
-// Menu, toolbar and accelerator commands. The kinds of snips, the delays
-// and the pens follow each other, as their menus need.
+// Menu, toolbar and accelerator commands. The kinds of snips, the delays,
+// the pens and the colours and the widths of the highlighter follow each
+// other, as their menus need.
 const (
 	cmdNew uint16 = 0x9000 + iota
 	cmdSave
@@ -47,6 +49,7 @@ const (
 	cmdHighlighter
 	cmdEraser
 	cmdBlackOut
+	cmdCrop
 	cmdOptions
 	cmdHelp
 	cmdUpdate
@@ -55,11 +58,26 @@ const (
 	cmdMode  // the menu of the Mode button
 	cmdDelay // the menu of the Delay button
 	cmdCustomize
-	cmdModeFirst                                // as many as config.Modes
-	cmdDelayFirst = cmdModeFirst + 8            // as many as config.MaxDelay, and one
-	cmdPenFirst   = cmdDelayFirst + 8           // as many as config.Pens
-	cmdPenLast    = cmdPenFirst + uint16(4) - 1 // the custom pen
+	cmdModeFirst                          // as many as config.Modes
+	cmdDelayFirst     = cmdModeFirst + 8  // as many as config.Delays
+	cmdPenFirst       = cmdDelayFirst + 8 // as many as config.Pens
+	cmdPenLast        = cmdPenFirst + 3   // the custom pen
+	cmdHighlightFirst = cmdPenFirst + 8   // as many as config.Highlights
+	cmdHighlightLast  = cmdHighlightFirst + 4
+	cmdWidthFirst     = cmdHighlightFirst + 8 // of the highlighter, as many as config.Widths
+	cmdWidthLast      = cmdWidthFirst + 2
+	cmdLast           = cmdWidthLast
 )
+
+// The commands of which one is chosen, and has a dot in its menu: the first
+// and the last of each.
+var chosenOf = [][2]uint16{
+	{cmdModeFirst, cmdModeFirst + uint16(len(config.Modes)) - 1},
+	{cmdDelayFirst, cmdDelayFirst + uint16(len(config.Delays)) - 1},
+	{cmdPenFirst, cmdPenLast},
+	{cmdHighlightFirst, cmdHighlightLast},
+	{cmdWidthFirst, cmdWidthLast},
+}
 
 // tool is what the mouse does on the snip.
 type tool int
@@ -69,10 +87,18 @@ const (
 	toolHighlighter
 	toolEraser
 	toolBlackOut
+	toolCrop
 )
 
-// highlight is the colour of the highlighter.
-var highlight = color.RGBA{0xFF, 0xFF, 0x00, 0xFF}
+// The colours of the highlighter. They are light: a highlighter takes away
+// what its colour does not have, and text under a dark one is hard to read.
+var highlightColors = map[string]color.RGBA{
+	config.HighlightYellow: {0xFF, 0xFF, 0x00, 0xFF},
+	config.HighlightGreen:  {0x7F, 0xFF, 0x00, 0xFF},
+	config.HighlightBlue:   {0x4D, 0xD2, 0xFF, 0xFF},
+	config.HighlightPink:   {0xFF, 0x66, 0xCC, 0xFF},
+	config.HighlightOrange: {0xFF, 0xA0, 0x20, 0xFF},
+}
 
 // The pens that are not the custom one.
 var penColors = map[string]color.RGBA{
@@ -81,8 +107,11 @@ var penColors = map[string]color.RGBA{
 	config.PenBlack: {0x00, 0x00, 0x00, 0xFF},
 }
 
-// The widths of a line at 96 dots per inch.
-var penWidths = map[string]int{config.WidthFine: 1, config.WidthMedium: 3, config.WidthThick: 6}
+// The widths of a line at 96 dots per inch, of a pen and of the highlighter.
+var (
+	penWidths       = map[string]int{config.WidthFine: 1, config.WidthMedium: 3, config.WidthThick: 6}
+	highlightWidths = map[string]int{config.WidthFine: 10, config.WidthMedium: 18, config.WidthThick: 28}
+)
 
 // Options are the command line arguments.
 type Options struct {
@@ -105,6 +134,7 @@ type App struct {
 	dirty bool       // the snip is not saved as it is
 	path  string     // the file the snip was saved in
 	tool  tool
+	back  tool // the tool that was on before Crop, and is on again after it
 	count int  // the seconds until the snip is taken, 0 when none is waited for
 	busy  bool // a snip is being taken: the window is hidden
 
@@ -174,6 +204,21 @@ func penMenu() win.HMENU {
 		cmdCustomize, "Customi&ze...")
 }
 
+// highlighterMenu is the menu of the highlighter, in the Tools menu and
+// under the Highlighter button: its colours and the widths of its line.
+func highlighterMenu() win.HMENU {
+	return menuOf(
+		cmdHighlightFirst+0, "&Yellow Highlighter",
+		cmdHighlightFirst+1, "&Green Highlighter",
+		cmdHighlightFirst+2, "&Blue Highlighter",
+		cmdHighlightFirst+3, "&Pink Highlighter",
+		cmdHighlightFirst+4, "&Orange Highlighter",
+		nil,
+		cmdWidthFirst+0, "&Fine Tip",
+		cmdWidthFirst+1, "&Medium Tip",
+		cmdWidthFirst+2, "&Thick Tip")
+}
+
 func buildMenu() win.HMENU {
 	bar, _ := win.CreateMenu()
 	appendMenu(bar, mfPopup, uintptr(menuOf(
@@ -188,9 +233,10 @@ func buildMenu() win.HMENU {
 		cmdCopy, "&Copy\tCtrl+C")), "&Edit")
 	appendMenu(bar, mfPopup, uintptr(menuOf(
 		penMenu(), "&Pen",
-		cmdHighlighter, "&Highlighter",
+		highlighterMenu(), "&Highlighter",
 		cmdEraser, "&Eraser",
 		cmdBlackOut, "&Black Out",
+		cmdCrop, "&Crop",
 		nil,
 		cmdOptions, "&Options...")), "&Tools")
 	appendMenu(bar, mfPopup, uintptr(menuOf(
@@ -298,7 +344,7 @@ func (a *App) events() {
 	}
 	a.menuBarEvents()
 
-	for id := cmdNew; id <= cmdPenLast; id++ {
+	for id := cmdNew; id <= cmdLast; id++ {
 		on.WmCommandAccelMenu(id, func() { a.command(id) })
 	}
 }
@@ -317,14 +363,24 @@ func (a *App) command(id uint16) {
 		a.keepSettings()
 		a.newSnip()
 		return
-	case id >= cmdDelayFirst && id <= cmdDelayFirst+config.MaxDelay:
-		a.cfg.Delay = int(id - cmdDelayFirst)
+	case id >= cmdDelayFirst && int(id-cmdDelayFirst) < len(config.Delays):
+		a.cfg.Delay = config.Delays[id-cmdDelayFirst]
 		a.keepSettings()
 		return
 	case id >= cmdPenFirst && int(id-cmdPenFirst) < len(config.Pens):
 		a.cfg.Pen = config.Pens[id-cmdPenFirst]
 		a.keepSettings()
 		a.setTool(toolPen)
+		return
+	case id >= cmdHighlightFirst && int(id-cmdHighlightFirst) < len(config.Highlights):
+		a.cfg.Highlight = config.Highlights[id-cmdHighlightFirst]
+		a.keepSettings()
+		a.setTool(toolHighlighter)
+		return
+	case id >= cmdWidthFirst && int(id-cmdWidthFirst) < len(config.Widths):
+		a.cfg.HighlightWidth = config.Widths[id-cmdWidthFirst]
+		a.keepSettings()
+		a.setTool(toolHighlighter)
 		return
 	}
 	switch id {
@@ -352,6 +408,8 @@ func (a *App) command(id uint16) {
 		a.setTool(toolEraser)
 	case cmdBlackOut:
 		a.setTool(toolBlackOut)
+	case cmdCrop:
+		a.setTool(toolCrop)
 	case cmdCustomize:
 		if a.customizePen() {
 			a.setTool(toolPen)
@@ -391,7 +449,7 @@ func (a *App) allowed(id uint16) bool {
 	case id == cmdRedo:
 		return a.snip != nil && a.snip.CanRedo()
 	case id == cmdSave, id == cmdCopy, id == cmdPen, id == cmdHighlighter, id == cmdEraser, id == cmdBlackOut,
-		id == cmdCustomize, id >= cmdPenFirst && id <= cmdPenLast:
+		id == cmdCrop, id == cmdCustomize, id >= cmdPenFirst && id <= cmdLast:
 		return a.snip != nil
 	}
 	return true
@@ -409,12 +467,18 @@ func (a *App) checked(id uint16) bool {
 		return a.tool == toolEraser
 	case id == cmdBlackOut:
 		return a.tool == toolBlackOut
+	case id == cmdCrop:
+		return a.tool == toolCrop
 	case id >= cmdModeFirst && int(id-cmdModeFirst) < len(config.Modes):
 		return config.Modes[id-cmdModeFirst] == a.cfg.Mode
-	case id >= cmdDelayFirst && id <= cmdDelayFirst+config.MaxDelay:
-		return int(id-cmdDelayFirst) == a.cfg.Delay
+	case id >= cmdDelayFirst && int(id-cmdDelayFirst) < len(config.Delays):
+		return config.Delays[id-cmdDelayFirst] == a.cfg.Delay
 	case id >= cmdPenFirst && int(id-cmdPenFirst) < len(config.Pens):
 		return config.Pens[id-cmdPenFirst] == a.cfg.Pen
+	case id >= cmdHighlightFirst && int(id-cmdHighlightFirst) < len(config.Highlights):
+		return config.Highlights[id-cmdHighlightFirst] == a.cfg.Highlight
+	case id >= cmdWidthFirst && int(id-cmdWidthFirst) < len(config.Widths):
+		return config.Widths[id-cmdWidthFirst] == a.cfg.HighlightWidth
 	}
 	return false
 }
@@ -422,7 +486,7 @@ func (a *App) checked(id uint16) bool {
 // enableCommands greys the items of a menu that cannot run now and puts a
 // mark at those that are on.
 func (a *App) enableCommands(menu win.HMENU) {
-	for id := cmdNew; id <= cmdPenLast; id++ {
+	for id := cmdNew; id <= cmdLast; id++ {
 		flags := uintptr(mfGrayed)
 		if a.allowed(id) {
 			flags = 0
@@ -434,19 +498,33 @@ func (a *App) enableCommands(menu win.HMENU) {
 		}
 		procCheckMenuItem.Call(uintptr(menu), uintptr(id), flags)
 	}
-	// One of the pens, with a dot.
-	for i, pen := range config.Pens {
-		if pen == a.cfg.Pen {
-			procCheckMenuRadioItem.Call(uintptr(menu), uintptr(cmdPenFirst), uintptr(cmdPenLast), uintptr(cmdPenFirst)+uintptr(i), 0)
+	// What is chosen of several, with a dot.
+	for _, of := range chosenOf {
+		for id := of[0]; id <= of[1]; id++ {
+			if a.checked(id) {
+				procCheckMenuRadioItem.Call(uintptr(menu), uintptr(of[0]), uintptr(of[1]), uintptr(id), 0)
+			}
 		}
 	}
+}
+
+// delayText is a delay as the Delay menu shows it. The key of it is its
+// last digit, which no other delay has.
+func delayText(seconds int) string {
+	switch seconds {
+	case 0:
+		return "&No Delay"
+	case 1:
+		return "&1 Second"
+	}
+	digits := strconv.Itoa(seconds)
+	return digits[:len(digits)-1] + "&" + digits[len(digits)-1:] + " Seconds"
 }
 
 // dropMenu shows the menu of a toolbar button under it, and returns the
 // command that is chosen, 0 for none.
 func (a *App) dropMenu(id uint16, at win.POINT) uint16 {
 	var menu win.HMENU
-	first, last := uint16(0), uint16(0)
 	switch id {
 	case cmdMode:
 		menu = menuOf(
@@ -454,29 +532,46 @@ func (a *App) dropMenu(id uint16, at win.POINT) uint16 {
 			cmdModeFirst+1, "&Rectangular Snip",
 			cmdModeFirst+2, "&Window Snip",
 			cmdModeFirst+3, "Full-&screen Snip")
-		first, last = cmdModeFirst, cmdModeFirst+uint16(len(config.Modes))-1
 	case cmdDelay:
-		items := []any{cmdDelayFirst, "&No Delay", cmdDelayFirst + 1, "&1 Second"}
-		for n := 2; n <= config.MaxDelay; n++ {
-			items = append(items, cmdDelayFirst+uint16(n), fmt.Sprintf("&%d Seconds", n))
+		var items []any
+		for i, seconds := range config.Delays {
+			items = append(items, cmdDelayFirst+uint16(i), delayText(seconds))
 		}
 		menu = menuOf(items...)
-		first, last = cmdDelayFirst, cmdDelayFirst+config.MaxDelay
 	case cmdPen:
 		menu = penMenu()
-		first, last = cmdPenFirst, cmdPenLast
+	case cmdHighlighter:
+		menu = highlighterMenu()
 	default:
 		return 0
 	}
 	defer menu.DestroyMenu()
 	a.enableCommands(menu)
-	for item := first; item <= last; item++ {
-		if a.checked(item) {
-			procCheckMenuRadioItem.Call(uintptr(menu), uintptr(first), uintptr(last), uintptr(item), 0)
-		}
-	}
 	cmd, _ := menu.TrackPopupMenu(co.TPM_RETURNCMD, int(at.X), int(at.Y), a.wnd.Hwnd())
 	return uint16(cmd)
+}
+
+// contextMenu shows the menu of the snip, which the right mouse button
+// asks for, at a place on the screen, and runs what is chosen.
+func (a *App) contextMenu(at win.POINT) {
+	menu := menuOf(
+		cmdCopy, "&Copy\tCtrl+C",
+		cmdSave, "Save &As...\tCtrl+S",
+		nil,
+		cmdUndo, "&Undo\tCtrl+Z",
+		cmdRedo, "&Redo\tCtrl+Y",
+		nil,
+		penMenu(), "&Pen",
+		highlighterMenu(), "&Highlighter",
+		cmdEraser, "&Eraser",
+		cmdBlackOut, "&Black Out",
+		cmdCrop, "Cr&op")
+	a.enableCommands(menu)
+	cmd, _ := menu.TrackPopupMenu(co.TPM_RETURNCMD|co.TPM_RIGHTBUTTON, int(at.X), int(at.Y), a.wnd.Hwnd())
+	menu.DestroyMenu()
+	if cmd != 0 {
+		a.command(uint16(cmd))
+	}
 }
 
 // ---- taking a snip ----
@@ -618,15 +713,19 @@ func (a *App) changed() {
 	a.redraw()
 }
 
-// redraw shows the snip as it is.
+// redraw shows the snip as it is. A snip that was cropped, or that is no
+// longer, has another size, which the window takes.
 func (a *App) redraw() {
-	if a.snip != nil {
-		a.view.Refresh(a.snip.Image())
+	if a.snip != nil && a.view.Refresh(a.snip.Image()) {
+		a.fit()
 	}
 }
 
 func (a *App) setTool(t tool) {
 	a.view.cancel()
+	if t == toolCrop && a.tool != toolCrop {
+		a.back = a.tool
+	}
 	a.tool = t
 	invalidate(a.bar.Hwnd())
 }
@@ -648,6 +747,12 @@ func (a *App) penWidth() int {
 	}
 	return int(a.px(width))
 }
+
+// highlightColor is the colour of the highlighter that is chosen.
+func (a *App) highlightColor() color.RGBA { return highlightColors[a.cfg.Highlight] }
+
+// highlightWidth is the width of the line of the highlighter, in pixels.
+func (a *App) highlightWidth() int { return int(a.px(highlightWidths[a.cfg.HighlightWidth])) }
 
 // copy puts the snip on the clipboard, as it is shown.
 func (a *App) copy() {

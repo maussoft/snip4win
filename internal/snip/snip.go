@@ -28,6 +28,20 @@ type Mark struct {
 	Rect   image.Rectangle // of a box
 }
 
+// moved returns the mark at another place.
+func (m Mark) moved(by image.Point) Mark {
+	if m.Kind == Box {
+		m.Rect = m.Rect.Add(by)
+		return m
+	}
+	points := make([]image.Point, len(m.Points))
+	for i, p := range m.Points {
+		points[i] = p.Add(by)
+	}
+	m.Points = points
+	return m
+}
+
 // Bounds returns the rectangle that holds all of a mark.
 func (m Mark) Bounds() image.Rectangle {
 	if m.Kind == Box {
@@ -69,12 +83,20 @@ func (m Mark) Hit(p image.Point, reach int) bool {
 // Snip is a picture that was cut out of the screen, with the marks that
 // are drawn on it. The picture stays as it was cut out, so a mark can be
 // taken off again: what a file or the clipboard gets is Image, in which
-// what is under a box is not there.
+// what is under a box is not there. Nor is what Crop cut off, which Undo
+// brings back.
 type Snip struct {
 	base       *image.RGBA
 	marks      []Mark
 	flat       *image.RGBA // the picture with the marks, nil until asked for
-	undo, redo [][]Mark
+	undo, redo []state
+}
+
+// state is a snip as it was or as it will be again: its picture and the
+// marks on it.
+type state struct {
+	base  *image.RGBA
+	marks []Mark
 }
 
 // New makes a snip of a picture.
@@ -93,11 +115,12 @@ func (s *Snip) Bounds() image.Rectangle { return s.base.Rect }
 // Marks returns what is drawn on the snip, the first drawn first.
 func (s *Snip) Marks() []Mark { return s.marks }
 
-// set replaces the marks by others, and remembers what there was.
-func (s *Snip) set(marks []Mark) {
-	s.undo = append(s.undo, s.marks)
+// set replaces the picture and the marks by others, and remembers what
+// there was.
+func (s *Snip) set(base *image.RGBA, marks []Mark) {
+	s.undo = append(s.undo, state{s.base, s.marks})
 	s.redo = nil
-	s.marks, s.flat = marks, nil
+	s.base, s.marks, s.flat = base, marks, nil
 }
 
 // Add draws a mark on the snip. It reports whether there was anything to
@@ -111,7 +134,27 @@ func (s *Snip) Add(m Mark) bool {
 	} else if len(m.Points) == 0 || m.Width < 1 {
 		return false
 	}
-	s.set(append(s.marks[:len(s.marks):len(s.marks)], m))
+	s.set(s.base, append(s.marks[:len(s.marks):len(s.marks)], m))
+	return true
+}
+
+// Crop makes a part of the snip the snip. The marks stay where they are on
+// the picture, and those that are not on the part are gone. It reports
+// whether there was anything to cut off: the part is on the snip and is
+// not all of it.
+func (s *Snip) Crop(r image.Rectangle) bool {
+	r = r.Canon().Intersect(s.base.Rect)
+	if r.Empty() || r == s.base.Rect {
+		return false
+	}
+	part := Crop(s.base, r)
+	var marks []Mark
+	for _, m := range s.marks {
+		if m = m.moved(image.Point{}.Sub(r.Min)); m.Bounds().Overlaps(part.Rect) {
+			marks = append(marks, m)
+		}
+	}
+	s.set(part, marks)
 	return true
 }
 
@@ -136,20 +179,22 @@ func (s *Snip) Erase(p image.Point, reach int) bool {
 	}
 	marks := make([]Mark, 0, len(s.marks)-1)
 	marks = append(append(marks, s.marks[:i]...), s.marks[i+1:]...)
-	s.set(marks)
+	s.set(s.base, marks)
 	return true
 }
 
 func (s *Snip) CanUndo() bool { return len(s.undo) > 0 }
 func (s *Snip) CanRedo() bool { return len(s.redo) > 0 }
 
-// Undo takes back the last mark that was drawn or erased.
+// Undo takes back the last mark that was drawn or erased, or the last
+// crop.
 func (s *Snip) Undo() bool {
 	if len(s.undo) == 0 {
 		return false
 	}
-	s.redo = append(s.redo, s.marks)
-	s.marks, s.undo, s.flat = s.undo[len(s.undo)-1], s.undo[:len(s.undo)-1], nil
+	was := s.undo[len(s.undo)-1]
+	s.redo = append(s.redo, state{s.base, s.marks})
+	s.base, s.marks, s.undo, s.flat = was.base, was.marks, s.undo[:len(s.undo)-1], nil
 	return true
 }
 
@@ -158,8 +203,9 @@ func (s *Snip) Redo() bool {
 	if len(s.redo) == 0 {
 		return false
 	}
-	s.undo = append(s.undo, s.marks)
-	s.marks, s.redo, s.flat = s.redo[len(s.redo)-1], s.redo[:len(s.redo)-1], nil
+	will := s.redo[len(s.redo)-1]
+	s.undo = append(s.undo, state{s.base, s.marks})
+	s.base, s.marks, s.redo, s.flat = will.base, will.marks, s.redo[:len(s.redo)-1], nil
 	return true
 }
 

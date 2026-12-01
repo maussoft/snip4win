@@ -17,7 +17,7 @@ import (
 // out and a line of the red pen.
 
 // The size of the snip of the demo, at 96 dots per inch.
-const demoW, demoH = 520, 300
+const demoW, demoH = 528, 300
 
 // Colours, as Windows counts them: blue first.
 const (
@@ -103,7 +103,7 @@ func (a *App) demo() {
 
 	// What is drawn on it.
 	k := func(v int) int { return int(a.px(v)) }
-	a.snip.Add(snip.Mark{Kind: snip.Highlighter, Color: highlight, Width: k(18),
+	a.snip.Add(snip.Mark{Kind: snip.Highlighter, Color: a.highlightColor(), Width: a.highlightWidth(),
 		Points: []image.Point{{X: k(138), Y: k(204)}, {X: k(222), Y: k(204)}}})
 	a.snip.Add(snip.Mark{Kind: snip.Box, Rect: image.Rect(k(136), k(160), k(318), k(182))})
 	// A line around the Send button, as a hand draws it: not quite round

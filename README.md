@@ -21,17 +21,21 @@ only network access is the update check that you start yourself.
 
 - Four kinds of snips: a free-form snip, a rectangular snip, a window snip
   and a full-screen snip.
-- A delay of one to five seconds, to open a menu or a tooltip first.
+- A delay of 1, 2, 3, 5 or 10 seconds, to open a menu or a tooltip first.
 - The screens stand still while you mark what to snip. A menu that was open
   stays open in the picture.
 - A pen in red, blue or black, and a custom pen with a colour and a thickness
   of your own.
-- A yellow highlighter that leaves dark text dark, as a marker on paper does.
+- A highlighter in yellow, green, blue, pink or orange, with a fine, a medium
+  or a thick tip. It leaves dark text dark, as a marker on paper does.
 - An eraser that takes a line or a box off again.
 - Black Out, for what is not for others to see: drag a box on the snip and
   what is in it is black, in the window, in the file and on the clipboard.
-- Undo and redo of everything that is drawn or erased, without a limit, for
-  as long as the snip is in the window.
+- Crop, to keep a part of the snip: drag a box and the rest is cut off.
+- Undo and redo of everything that is drawn, erased or cropped, without a
+  limit, for as long as the snip is in the window.
+- A menu under the right mouse button, with Copy, Save As, Undo, Redo and
+  the tools.
 - Every snip goes to the clipboard at once, unless you turn that off.
 - Save As a PNG file (sharp) or a JPEG file (smaller).
 - Several screens, also with different scales: a snip is in the real pixels
@@ -86,15 +90,25 @@ The tool that is on has a blue button. The pen is on after every start.
 - Pen: draws a line. The arrow next to the button chooses the pen: red, blue,
   black or the custom pen. The bar under the button shows its colour.
   Customize sets the colour and the thickness of the custom pen.
-- Highlighter: draws a wide yellow line that leaves dark text dark. Where
-  the line crosses itself it is no darker.
+- Highlighter: draws a wide line that leaves dark text dark. Where the line
+  crosses itself it is no darker. The arrow next to the button chooses its
+  colour (yellow, green, blue, pink or orange) and its tip (fine, medium or
+  thick). The bar under the button shows the colour.
 - Eraser: a click on a line or a box takes it off. The pointer is a hand
   where there is something to take off. Hold the button down and move to
   take off everything that you pass.
 - Black Out: drag a box. Esc or the right mouse button gives up a line or a
   box that is being drawn.
-- Edit, Undo (Ctrl+Z) takes back the last thing that was drawn or erased and
-  Edit, Redo (Ctrl+Y) does it again, back to the snip as it was taken.
+- Crop: drag a box around what is to stay. What is cut off is paler while
+  you drag, and is gone when you let go. The window takes the size of what
+  is left, and the tool that was on before is on again.
+- Edit, Undo (Ctrl+Z) takes back the last thing that was drawn, erased or
+  cropped and Edit, Redo (Ctrl+Y) does it again, back to the snip as it was
+  taken.
+
+The right mouse button on the snip opens a menu with Copy, Save As, Undo,
+Redo and the tools. While a line or a box is being drawn it gives that up
+and opens no menu.
 
 A snip is shown at its real size, pixel for pixel. One that is larger than
 the window gets scroll bars. The mouse wheel scrolls up and down, and with
@@ -105,7 +119,8 @@ the snip as it was taken, which is what lets a box be taken off again. The
 file and the clipboard get the snip with the box: the pixels under it are not
 in them, in any form. A file is written new and whole, and then takes the
 place of a file with the same name, so nothing of an older picture is left
-at the end of it.
+at the end of it. The same goes for what Crop cut off: it is kept for Undo
+and is in no file and on no clipboard.
 
 ## Options
 
@@ -127,7 +142,10 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
 
 - "Show selection ink after snips are captured" is off by default, so a snip
   has no red border around it.
-- Black Out, Undo and Redo are new.
+- Black Out, Crop, Undo and Redo are new, and so are the colours and the
+  tips of the highlighter: that of the Snipping Tool is yellow and has one
+  width.
+- The delays are 1, 2, 3, 5 and 10 seconds. The Snipping Tool has 1 to 5.
 - Left out: sending a snip by e-mail, printing, GIF and MHT files, the URL
   under a snip of a web page and the chisel tip of the custom pen.
 - snip4win does not take the Print Screen key. See "Command line" for a key
@@ -209,7 +227,8 @@ It runs on 64-bit Windows 10 and 11.
 
 ## Data
 
-Settings (the kind of snip, the delay, the pen, the options, the window
+Settings (the kind of snip, the delay, the pen, the highlighter, the options,
+the window
 position and the folder and the format of the last file) are in
 `%APPDATA%\snip4win\settings.json`. A snip is kept in memory; nothing of it
 is written to disk before you save it. The only network access is the update
