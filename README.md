@@ -6,7 +6,7 @@ and small: New, Mode, Delay, a pen, a highlighter and an eraser, and nothing
 that sends your screen anywhere. Written in Go with
 [Windigo](https://github.com/rodrigocfd/windigo).
 
-![snip4win](screenshot.png)
+![snip4win](screenshot1.png)
 
 It works like the original: click New, mark what you want on the screen, draw
 on the snip, then copy it or save it. One tool is added. Black Out puts a
@@ -257,7 +257,7 @@ windows are in the real pixels of every screen.
 `%APPDATA%`, so the settings there are kept apart from a real install.
 `SNIP4WIN_THEME=dark ./run.sh` shows the dark colours. Wine draws the menu bar
 itself, always white, and has no dark menus and scrollbars. `./run.sh --demo`
-opens with the made-up snip that the screenshot above shows.
+opens with a made-up snip, see "Command line".
 
 Under Wine snip4win snips the programs that run in the same Wine desktop, for
 example with `wine explorer /desktop=test,1280x800 snip4win.exe` and `wine
