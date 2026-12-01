@@ -368,7 +368,13 @@ func (c *Canvas) down(p ui.WmMouse) {
 func (c *Canvas) move(at image.Point) {
 	switch {
 	case c.stroke != nil:
-		c.update(c.stroke.Image(), c.stroke.To(at))
+		// Shift keeps the line level, to underline or to highlight a line
+		// of text.
+		to := c.stroke.To
+		if keyDown(vkShift) {
+			to = c.stroke.Level
+		}
+		c.update(c.stroke.Image(), to(at))
 	case c.erasing:
 		c.erase(at)
 	case c.boxing:

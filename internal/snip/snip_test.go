@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"slices"
 	"testing"
 )
 
@@ -111,6 +112,27 @@ func TestStrokeIsTheLineItBecomes(t *testing.T) {
 		if !same(live, s.Image()) {
 			t.Errorf("kind %d: the snip drawn again differs from what was drawn", kind)
 		}
+	}
+}
+
+// A line that is kept level stays at the height that it was at, wherever
+// the mouse goes, and is free again after that.
+func TestLevelStrokeGoesLeftAndRightOnly(t *testing.T) {
+	s := New(picture(64, 40, white))
+	st := s.Begin(Highlighter, yellow, 9, image.Pt(4, 4))
+	st.To(image.Pt(10, 20))
+	if changed := st.Level(image.Pt(50, 33)); changed.Empty() || changed.Max.Y > 20+9 {
+		t.Errorf("changed %v, want a part at the height of the line", changed)
+	}
+	st.Level(image.Pt(30, 2))
+	if changed := st.Level(image.Pt(30, 38)); !changed.Empty() {
+		t.Errorf("changed %v for a move up and down only, want nothing", changed)
+	}
+	st.To(image.Pt(34, 30))
+	st.End()
+	want := []image.Point{{4, 4}, {10, 20}, {50, 20}, {30, 20}, {34, 30}}
+	if got := s.Marks()[0].Points; !slices.Equal(got, want) {
+		t.Errorf("points %v, want %v", got, want)
 	}
 }
 

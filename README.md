@@ -28,6 +28,8 @@ only network access is the update check that you start yourself.
   thick point.
 - A highlighter in yellow, green, blue, pink or orange, with a fine, a medium
   or a thick tip. It leaves dark text dark, as a marker on paper does.
+- Shift keeps the line of the pen or the highlighter level, to underline or
+  to highlight a line of text.
 - An eraser that takes a line or a box off again.
 - Black Out, for what is not for others to see: drag a box on the snip and
   what is in it is black, in the window, in the file and on the clipboard.
@@ -94,6 +96,10 @@ The tool that is on has a blue button. The pen is on after every start.
   crosses itself it is no darker. The arrow next to the button chooses its
   colour (yellow, green, blue, pink or orange) and its tip (fine, medium or
   thick). The bar under the button shows the colour.
+- Hold Shift while you draw with the pen or the highlighter to keep the
+  line level: it goes left and right only, however the mouse moves up and
+  down. That makes it easy to underline or to highlight a line of text. Let
+  go of Shift and the line is free again.
 - Eraser: a click on a line or a box takes it off. The pointer is a hand
   where there is something to take off. Hold the button down and move to
   take off everything that you pass.
@@ -145,6 +151,8 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
 - Black Out, Crop, Undo and Redo are new, and so are the colours and the
   tips of the highlighter: that of the Snipping Tool is yellow and has one
   width.
+- Shift keeps the line of a pen or a highlighter level. In the Snipping
+  Tool a line is always drawn by hand.
 - The delays are 1, 2, 3, 5 and 10 seconds. The Snipping Tool has 1 to 5.
 - The pens are red, blue, black, white and silver, and every pen has three
   points. The Snipping Tool has no white or silver pen, and its custom pen,
@@ -162,6 +170,7 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
 | Alt+M                | The Mode menu                                  |
 | Alt+D                | The Delay menu                                 |
 | Esc                  | Cancel a snip, or what is being drawn          |
+| Shift                | Keep the line of a pen or a highlighter level  |
 | Ctrl+S               | Save As                                        |
 | Ctrl+C               | Copy                                           |
 | Ctrl+Z               | Undo                                           |

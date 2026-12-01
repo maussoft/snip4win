@@ -277,6 +277,14 @@ func (st *Stroke) To(p image.Point) image.Rectangle {
 	return st.segment(last, p)
 }
 
+// Level takes the line on to a point as To does, but no higher and no
+// lower than it is: the line goes left or right only, as it does under a
+// line of text.
+func (st *Stroke) Level(p image.Point) image.Rectangle {
+	p.Y = st.mark.Points[len(st.mark.Points)-1].Y
+	return st.To(p)
+}
+
 // Image returns the snip with the line as far as it is.
 func (st *Stroke) Image() *image.RGBA { return st.img }
 
