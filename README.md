@@ -140,8 +140,9 @@ A portable copy of paint4win is not found, only an installed one.
 
 The snip goes straight to paint4win, over its standard input: no file is
 written and the clipboard stays as it was. In paint4win it is a new picture
-that is not saved yet. What you change there does not come back to the window
-of snip4win. It needs a version of paint4win after 0.0.1.
+that is not saved yet. Once paint4win has the snip, snip4win closes and does
+not ask to save it, also when you drew on it. If paint4win does not take the
+snip, the window stays. It needs a version of paint4win after 0.0.1.
 
 ## Options
 
@@ -169,7 +170,7 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
 - Shift keeps the line of a pen or a highlighter level. In the Snipping
   Tool a line is always drawn by hand.
 - The Edit button opens the snip in paint4win. That of the Snipping Tool
-  opens it in Paint 3D.
+  opens it in Paint 3D. snip4win closes after it.
 - The delays are 1, 2, 3, 5 and 10 seconds. The Snipping Tool has 1 to 5.
 - The pens are red, blue, black, white and silver, and every pen has three
   points. The Snipping Tool has no white or silver pen, and its custom pen,

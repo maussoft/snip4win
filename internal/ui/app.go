@@ -145,6 +145,7 @@ type App struct {
 	busy  bool // a snip is being taken: the window is hidden
 
 	sending sync.WaitGroup // the snips on their way to paint4win
+	sent    *snip.Snip     // the last of them
 
 	dpi   int     // of the screen the window is on
 	font  uintptr // of the toolbar and of what is drawn
@@ -306,6 +307,10 @@ func (a *App) events() {
 		case a.opts.Clip:
 			a.shoot()
 		}
+		return 0
+	})
+	on.Wm(wmSent, func(_ ui.Wm) uintptr {
+		a.closeSent()
 		return 0
 	})
 	on.WmSize(func(p ui.WmSize) {
