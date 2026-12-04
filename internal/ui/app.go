@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"syscall"
 	"unsafe"
 
@@ -50,6 +51,7 @@ const (
 	cmdEraser
 	cmdBlackOut
 	cmdCrop
+	cmdEdit // in paint4win
 	cmdOptions
 	cmdHelp
 	cmdUpdate
@@ -142,6 +144,8 @@ type App struct {
 	count int  // the seconds until the snip is taken, 0 when none is waited for
 	busy  bool // a snip is being taken: the window is hidden
 
+	sending sync.WaitGroup // the snips on their way to paint4win
+
 	dpi   int     // of the screen the window is on
 	font  uintptr // of the toolbar and of what is drawn
 	title string
@@ -174,7 +178,9 @@ func Run(version string, opts Options) int {
 	a.bar = newToolbar(a.wnd, a)
 	a.view = newCanvas(a.wnd, a)
 	a.events()
-	return a.wnd.RunAsMain()
+	code := a.wnd.RunAsMain()
+	a.finishSending()
+	return code
 }
 
 // menuOf makes a menu of items: a command and its text, a menu and its
@@ -237,7 +243,9 @@ func buildMenu() win.HMENU {
 		cmdUndo, "&Undo\tCtrl+Z",
 		cmdRedo, "&Redo\tCtrl+Y",
 		nil,
-		cmdCopy, "&Copy\tCtrl+C")), "&Edit")
+		cmdCopy, "&Copy\tCtrl+C",
+		nil,
+		cmdEdit, "Edit &with "+editorName)), "&Edit")
 	appendMenu(bar, mfPopup, uintptr(menuOf(
 		penMenu(), "&Pen",
 		highlighterMenu(), "&Highlighter",
@@ -422,6 +430,8 @@ func (a *App) command(id uint16) {
 		a.setTool(toolBlackOut)
 	case cmdCrop:
 		a.setTool(toolCrop)
+	case cmdEdit:
+		a.edit()
 	case cmdOptions:
 		a.showOptions()
 	case cmdCancel:
@@ -457,7 +467,7 @@ func (a *App) allowed(id uint16) bool {
 	case id == cmdRedo:
 		return a.snip != nil && a.snip.CanRedo()
 	case id == cmdSave, id == cmdCopy, id == cmdPen, id == cmdHighlighter, id == cmdEraser, id == cmdBlackOut,
-		id == cmdCrop, id >= cmdPenFirst && id <= cmdLast:
+		id == cmdCrop, id == cmdEdit, id >= cmdPenFirst && id <= cmdLast:
 		return a.snip != nil
 	}
 	return true
@@ -575,7 +585,9 @@ func (a *App) contextMenu(at win.POINT) {
 		highlighterMenu(), "&Highlighter",
 		cmdEraser, "&Eraser",
 		cmdBlackOut, "&Black Out",
-		cmdCrop, "Cr&op")
+		cmdCrop, "Cr&op",
+		nil,
+		cmdEdit, "Edit &with "+editorName)
 	a.enableCommands(menu)
 	cmd, _ := menu.TrackPopupMenu(co.TPM_RETURNCMD|co.TPM_RIGHTBUTTON, int(at.X), int(at.Y), a.wnd.Hwnd())
 	menu.DestroyMenu()

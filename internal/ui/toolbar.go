@@ -4,8 +4,8 @@ package ui
 
 // The toolbar of the Snipping Tool: New, Mode, Delay, Cancel and Options
 // before there is a snip, and New, Mode and Delay with the buttons to save,
-// to copy and to draw once there is one. It is painted here, flat, with the
-// Fluent icons, in the light or the dark colours.
+// to copy, to draw and to edit in paint4win once there is one. It is painted
+// here, flat, with the Fluent icons, in the light or the dark colours.
 
 import (
 	"image/color"
@@ -80,6 +80,8 @@ func newToolbar(parent ui.Parent, app *App) *Toolbar {
 		{id: cmdEraser, icon: "eraser", tip: "Eraser", when: editing},
 		{id: cmdBlackOut, icon: "square_filled", tip: "Black out", when: editing},
 		{id: cmdCrop, icon: "crop", tip: "Crop", when: editing},
+		{sep: true, when: editing},
+		{id: cmdEdit, icon: "paint_brush", tip: "Edit with " + editorName, when: editing},
 	}
 	tb.events()
 	return tb

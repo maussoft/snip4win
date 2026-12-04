@@ -34,6 +34,8 @@ only network access is the update check that you start yourself.
 - Black Out, for what is not for others to see: drag a box on the snip and
   what is in it is black, in the window, in the file and on the clipboard.
 - Crop, to keep a part of the snip: drag a box and the rest is cut off.
+- Edit with [paint4win](https://github.com/mevdschee/paint4win), one click away
+  for text, arrows and shapes.
 - Undo and redo of everything that is drawn, erased or cropped, without a
   limit, for as long as the snip is in the window.
 - A menu under the right mouse button, with Copy, Save As, Undo, Redo and
@@ -113,8 +115,8 @@ The tool that is on has a blue button. The pen is on after every start.
   taken.
 
 The right mouse button on the snip opens a menu with Copy, Save As, Undo,
-Redo and the tools. While a line or a box is being drawn it gives that up
-and opens no menu.
+Redo, the tools and Edit with paint4win. While a line or a box is being
+drawn it gives that up and opens no menu.
 
 A snip is shown at its real size, pixel for pixel. One that is larger than
 the window gets scroll bars. The mouse wheel scrolls up and down, and with
@@ -127,6 +129,19 @@ in them, in any form. A file is written new and whole, and then takes the
 place of a file with the same name, so nothing of an older picture is left
 at the end of it. The same goes for what Crop cut off: it is kept for Undo
 and is in no file and on no clipboard.
+
+## Editing in paint4win
+
+The last button of the toolbar, also in the Edit menu, opens the snip in
+[paint4win](https://github.com/mevdschee/paint4win), as it is shown: what is
+blacked out or cropped off is not in it. If paint4win is not installed,
+snip4win tells that it is recommended and offers to open its download page.
+A portable copy of paint4win is not found, only an installed one.
+
+The snip goes straight to paint4win, over its standard input: no file is
+written and the clipboard stays as it was. In paint4win it is a new picture
+that is not saved yet. What you change there does not come back to the window
+of snip4win. It needs a version of paint4win after 0.0.1.
 
 ## Options
 
@@ -153,6 +168,8 @@ Edit, Copy (Ctrl+C) puts it on the clipboard again.
   width.
 - Shift keeps the line of a pen or a highlighter level. In the Snipping
   Tool a line is always drawn by hand.
+- The Edit button opens the snip in paint4win. That of the Snipping Tool
+  opens it in Paint 3D.
 - The delays are 1, 2, 3, 5 and 10 seconds. The Snipping Tool has 1 to 5.
 - The pens are red, blue, black, white and silver, and every pen has three
   points. The Snipping Tool has no white or silver pen, and its custom pen,
@@ -308,8 +325,9 @@ token from the SimplySign mobile app. SimplySign Desktop is not needed.
 - `internal/ui`: the window. `app.go` the window, its commands and taking a
   snip, `toolbar.go` the toolbar, `canvas.go` the snip and drawing on it with
   the mouse, `overlay.go` marking what to snip, `files.go` saving,
-  `clipboard.go` copying, `dialogs.go` the options, `theme.go` light and
-  dark, `draw.go` pictures and icons, `demo.go` the made-up snip of `--demo`.
+  `clipboard.go` copying, `edit.go` opening paint4win, `dialogs.go` the
+  options, `theme.go` light and dark, `draw.go` pictures and icons, `demo.go`
+  the made-up snip of `--demo`.
 - `internal/icons`: the icons of the toolbar, drawn from SVG at the size that
   the screen asks for.
 - `internal/config`, `internal/update`: settings and the update check.
