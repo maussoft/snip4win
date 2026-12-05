@@ -7,7 +7,7 @@
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="snip4win" Language="1033" Version="$(var.Version)"
-           Manufacturer="Maurits van der Schee" UpgradeCode="12B2204F-48CF-4D7C-A8F4-F6DA1B01283A">
+           Manufacturer="Maussoft B.V." UpgradeCode="12B2204F-48CF-4D7C-A8F4-F6DA1B01283A">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
              Description="snip4win $(var.Version)" Comments="Snips a part of the screen, to draw on, copy and save"/>
     <Media Id="1" Cabinet="snip4win.cab" EmbedCab="yes"/>
