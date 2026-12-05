@@ -9,7 +9,7 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/mevdschee/snip4win/internal/ui"
+	"github.com/maussoft/snip4win/internal/ui"
 	"github.com/rodrigocfd/windigo/co"
 	wui "github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"

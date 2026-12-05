@@ -16,7 +16,7 @@
 
     <Icon Id="snip4win.ico" SourceFile="$(var.IconPath)"/>
     <Property Id="ARPPRODUCTICON" Value="snip4win.ico"/>
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mevdschee/snip4win"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/maussoft/snip4win"/>
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">

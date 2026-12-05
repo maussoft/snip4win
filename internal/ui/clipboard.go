@@ -7,7 +7,7 @@ import (
 	"image"
 	"unsafe"
 
-	"github.com/mevdschee/snip4win/internal/snip"
+	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/win"
 )
 

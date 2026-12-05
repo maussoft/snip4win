@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/mevdschee/snip4win/internal/config"
-	"github.com/mevdschee/snip4win/internal/screen"
-	"github.com/mevdschee/snip4win/internal/snip"
+	"github.com/maussoft/snip4win/internal/config"
+	"github.com/maussoft/snip4win/internal/screen"
+	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"
@@ -22,8 +22,8 @@ import (
 
 const (
 	appName = "snip4win"
-	repoURL = "https://github.com/mevdschee/snip4win"
-	author  = "Maurits van der Schee"
+	repoURL = "https://github.com/maussoft/snip4win"
+	author  = "Maussoft B.V."
 	iconId  = 1 // RT_GROUP_ICON "#1" in winres/winres.json
 
 	windowClass = "snip4win"

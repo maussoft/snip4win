@@ -55,7 +55,7 @@ if ! command -v ssctl >/dev/null || ! ssctl info >/dev/null; then
 fi
 sign() {
 	[ -n "$signing" ] || return 0
-	ssctl sign --name snip4win --url https://github.com/mevdschee/snip4win "$1"
+	ssctl sign --name snip4win --url https://github.com/maussoft/snip4win "$1"
 }
 
 # Bump the version.

@@ -3,7 +3,7 @@
 package ui
 
 import (
-	"github.com/mevdschee/snip4win/internal/config"
+	"github.com/maussoft/snip4win/internal/config"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 )

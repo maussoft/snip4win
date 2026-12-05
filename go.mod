@@ -1,4 +1,4 @@
-module github.com/mevdschee/snip4win
+module github.com/maussoft/snip4win
 
 go 1.27.3
 

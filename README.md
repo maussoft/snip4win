@@ -34,7 +34,7 @@ only network access is the update check that you start yourself.
 - Black Out, for what is not for others to see: drag a box on the snip and
   what is in it is black, in the window, in the file and on the clipboard.
 - Crop, to keep a part of the snip: drag a box and the rest is cut off.
-- Edit with [paint4win](https://github.com/mevdschee/paint4win), one click away
+- Edit with [paint4win](https://github.com/maussoft/paint4win), one click away
   for text, arrows and shapes.
 - Undo and redo of everything that is drawn, erased or cropped, without a
   limit, for as long as the snip is in the window.
@@ -133,7 +133,7 @@ and is in no file and on no clipboard.
 ## Editing in paint4win
 
 The last button of the toolbar, also in the Edit menu, opens the snip in
-[paint4win](https://github.com/mevdschee/paint4win), as it is shown: what is
+[paint4win](https://github.com/maussoft/paint4win), as it is shown: what is
 blacked out or cropped off is not in it. If paint4win is not installed,
 snip4win tells that it is recommended and offers to open its download page.
 A portable copy of paint4win is not found, only an installed one.
@@ -222,7 +222,7 @@ next to a real install. The demo can be drawn on and saved like any snip.
 ## Install
 
 Download `snip4win-<version>-amd64.msi` from the
-[releases](https://github.com/mevdschee/snip4win/releases) and run it. It
+[releases](https://github.com/maussoft/snip4win/releases) and run it. It
 installs `snip4win.exe` in `%LOCALAPPDATA%\Programs\snip4win` and adds a
 "snip4win" shortcut to the Start menu. It installs for the current user only,
 so it does not need admin rights. Newer versions replace older ones. The

@@ -9,7 +9,7 @@ import (
 	"image/color"
 	"unsafe"
 
-	"github.com/mevdschee/snip4win/internal/icons"
+	"github.com/maussoft/snip4win/internal/icons"
 	"github.com/rodrigocfd/windigo/win"
 )
 

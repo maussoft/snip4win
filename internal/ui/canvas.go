@@ -11,7 +11,7 @@ package ui
 import (
 	"image"
 
-	"github.com/mevdschee/snip4win/internal/snip"
+	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/ui"
 	"github.com/rodrigocfd/windigo/win"

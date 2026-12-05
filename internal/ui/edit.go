@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mevdschee/snip4win/internal/snip"
+	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/co"
 	"golang.org/x/sys/windows/registry"
 )
 
 const (
 	editorName = "paint4win"
-	editorURL  = "https://github.com/mevdschee/paint4win"
+	editorURL  = "https://github.com/maussoft/paint4win"
 )
 
 // findEditor returns the exe of paint4win, or "" when it is not installed.

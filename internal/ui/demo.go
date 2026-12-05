@@ -6,7 +6,7 @@ import (
 	"image"
 	"math"
 
-	"github.com/mevdschee/snip4win/internal/snip"
+	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/win"
 )
 
