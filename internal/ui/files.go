@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/maussoft/snip4win/internal/diag"
 	"github.com/maussoft/snip4win/internal/snip"
 	"github.com/rodrigocfd/windigo/co"
 	"github.com/rodrigocfd/windigo/win"
@@ -93,6 +94,7 @@ func (a *App) write(path string) bool {
 		path = abs
 	}
 	format := snip.FormatOf(path)
+	logged := diag.File("save", path)
 	restore := waitCursor()
 	data, err := snip.Encode(a.snip.Image(), format)
 	if err == nil {
@@ -105,6 +107,7 @@ func (a *App) write(path string) bool {
 		}
 	}
 	restore()
+	logged(err)
 	if err != nil {
 		a.wnd.Hwnd().MessageBox("Cannot save "+path+".\n\n"+reason(err), appName, co.MB_ICONEXCLAMATION)
 		return false

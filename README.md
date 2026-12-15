@@ -264,6 +264,10 @@ position and the folder and the format of the last file) are in
 is written to disk before you save it. The only network access is the update
 check you start yourself.
 
+snip4win keeps no log. When you record a problem in bugs4win, snip4win sends to
+it what you do and what it does, with pictures of its windows, until you stop the
+recording. What you type in password boxes is left out.
+
 ## Build (on Linux)
 
 Install the tools once:
