@@ -290,6 +290,9 @@ windows are in the real pixels of every screen.
 itself, always white, and has no dark menus and scrollbars. `./run.sh --demo`
 opens with a made-up snip, see "Command line".
 
+`./screenshot.sh` makes the picture in this readme, with `--demo`
+in Wine and the title bar of Windows 11 drawn around it.
+
 Under Wine snip4win snips the programs that run in the same Wine desktop, for
 example with `wine explorer /desktop=test,1280x800 snip4win.exe` and `wine
 explorer /desktop=test,1280x800 notepad`.
